@@ -1,2 +1,3 @@
-# lab1-ollama
-Lab 1 -Running a small LLM in Github Codespaces
+# lab1-ollama in Github Codespaces
+Student: Aizaada Akylbekova
+Course: Your Course Name
