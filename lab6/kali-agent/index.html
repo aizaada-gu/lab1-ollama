@@ -1,1 +1,39 @@
-
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kali Tool-Calling Agent</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 820px; margin: 40px auto; padding: 0 16px; background:#f6f7f9; color:#1d1f23; }
+  h1 { font-size:1.5rem; margin-bottom:4px; } p.sub { color:#5b616b; margin-top:0; }
+  .card { background:#fff; border:1px solid #dde1e6; border-radius:10px; padding:16px; }
+  label { font-size:.85rem; color:#5b616b; }
+  textarea { width:100%; box-sizing:border-box; min-height:70px; padding:10px; border:1px solid #c8cdd3; border-radius:8px; font:inherit; }
+  button { margin-top:10px; padding:9px 18px; background:#2459d6; color:#fff; border:0; border-radius:8px; cursor:pointer; font:inherit; }
+  button:disabled { background:#9aa8c7; cursor:wait; }
+  pre#answer { white-space:pre-wrap; margin-top:16px; line-height:1.45; background:#0f1115; color:#e6e6e6; padding:12px; border-radius:8px; overflow-x:auto; }
+  .err { color:#b3261e; } .meta { font-size:.8rem; color:#5b616b; margin-top:8px; }
+</style></head>
+<body>
+  <h1>Kali Tool-Calling Agent</h1>
+  <p class="sub">The model runs real nmap against authorized targets, then explains the output. Authorized test targets only (scanme.nmap.org, localhost).</p>
+  <div class="card">
+    <label for="q">Request</label>
+    <textarea id="q">Scan localhost for open ports and running services, then explain what you find.</textarea>
+    <button id="ask">Run</button>
+    <pre id="answer"></pre>
+    <div class="meta" id="meta"></div>
+  </div>
+<script>
+const btn=document.getElementById('ask'), out=document.getElementById('answer'), meta=document.getElementById('meta');
+function poll(id){ fetch('/api/result?id='+id).then(r=>r.json()).then(d=>{
+  if(d.status==='running'){ meta.textContent='Running... '+d.seconds+'s (model is calling nmap)'; setTimeout(function(){poll(id);},2000); return; }
+  if(d.error){ out.className='err'; out.textContent=d.error; } else { out.className=''; out.textContent=d.answer; meta.textContent='Time: '+d.seconds+' s'; }
+  btn.disabled=false;
+}).catch(function(e){ out.className='err'; out.textContent='Request failed: '+e; btn.disabled=false; }); }
+function ask(){ var question=document.getElementById('q').value.trim(); if(!question) return;
+  btn.disabled=true; out.className=''; out.textContent=''; meta.textContent='Starting...';
+  fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:question})})
+  .then(function(r){return r.json();}).then(function(d){ if(d.error){ out.className='err'; out.textContent=d.error; btn.disabled=false; return; } poll(d.job); })
+  .catch(function(e){ out.className='err'; out.textContent='Request failed: '+e; btn.disabled=false; }); }
+btn.addEventListener('click', ask);
+</script></body></html>
